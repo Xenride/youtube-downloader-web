@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Thumbnail Downloader</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- NAVBAR -->
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-icon" aria-hidden="true">⬇︎</span>
+        <span class="brand-name">YouTube Downloader</span>
+      </a>
+
+      <div class="nav-links">
+        <a href="#how" class="nav-link">How to use?</a>
+        <button class="nav-link nav-dropdown" type="button" aria-haspopup="menu" aria-expanded="false">
+          More <span class="chev">▾</span>
+        </button>
+      </div>
+
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" type="button" title="Toggle theme" aria-label="Toggle theme">
+          <span id="themeIcon">☀️</span>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="app">
+    <header class="header">
+      <h1>YouTube Thumbnail Downloader</h1>
+      <p>Paste a YouTube link and get the available thumbnail sizes.</p>
+    </header>
+
+    <!-- INPUT CARD -->
+    <section class="card">
+      <label class="label" for="ytLink">YouTube video link</label>
+
+      <div class="row">
+        <input
+          id="ytLink"
+          class="input"
+          type="url"
+          placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
+        />
+        <button id="btn" class="btn" type="button">Get thumbnails</button>
+      </div>
+
+      <p class="hint">
+        Tip: works with <code>watch?v=</code>, <code>youtu.be/</code>, <code>shorts/</code>.
+      </p>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="results" aria-live="polite"></section>
+
+    <!-- HOW TO USE -->
+    <section id="how" class="how">
+      <div class="how-head">
+        <h2>How to use?</h2>
+        <p>Get any YouTube thumbnail in seconds.</p>
+      </div>
+
+      <div class="timeline">
+        <div class="t-line" aria-hidden="true"></div>
+
+        <!-- Step 1 (right) -->
+        <article class="t-item right">
+          <div class="t-dot" aria-hidden="true"></div>
+          <div class="t-card">
+            <div class="t-top">
+              <span class="t-icon" aria-hidden="true">🔗</span>
+              <h3>Step 1</h3>
+            </div>
+            <h4>COPY THE LINK</h4>
+            <p>Open a YouTube video, tap <b>Share</b> and choose <b>Copy link</b>.</p>
+          </div>
+        </article>
+
+        <!-- Step 2 (left) -->
+        <article class="t-item left">
+          <div class="t-dot" aria-hidden="true"></div>
+          <div class="t-card">
+            <div class="t-top">
+              <span class="t-icon" aria-hidden="true">📋</span>
+              <h3>Step 2</h3>
+            </div>
+            <h4>PASTE IT HERE</h4>
+            <p>Paste the link in the input field on this page.</p>
+          </div>
+        </article>
+
+        <!-- Step 3 (right) -->
+        <article class="t-item right">
+          <div class="t-dot" aria-hidden="true"></div>
+          <div class="t-card">
+            <div class="t-top">
+              <span class="t-icon" aria-hidden="true">🖼️</span>
+              <h3>Step 3</h3>
+            </div>
+            <h4>GENERATE PREVIEWS</h4>
+            <p>Click <b>Get thumbnails</b> to see all available sizes instantly.</p>
+          </div>
+        </article>
+
+        <!-- Step 4 (left) -->
+        <article class="t-item left">
+          <div class="t-dot" aria-hidden="true"></div>
+          <div class="t-card">
+            <div class="t-top">
+              <span class="t-icon" aria-hidden="true">⬇️</span>
+              <h3>Step 4</h3>
+            </div>
+            <h4>OPEN OR DOWNLOAD</h4>
+            <p>Use <b>Open</b> for the full image. If download fails, save it from the new tab.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="footer-inner">
+      <p>© <span id="year"></span> YouTube Thumbnail Downloader</p>
+    </div>
+  </footer>
+
+  <!-- BACK TO TOP -->
+  <button id="backToTop" class="backtotop" type="button" aria-label="Back to top">
+    ↑
+  </button>
+
+  <!-- SCRIPTS -->
+  <script src="script.js"></script>
+  <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
