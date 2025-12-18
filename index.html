@@ -57,6 +57,25 @@
       </p>
     </section>
 
+    <!-- MP3 DOWNLOAD CARD -->
+    <section class="card">
+      <label class="label" for="videoIdInput">Download MP3 (paste URL or ID)</label>
+
+      <div class="row">
+        <input
+          id="videoIdInput"
+          class="input"
+          type="text"
+          placeholder="YouTube URL or VIDEO_ID"
+        />
+        <button id="downloadBtn" class="btn" type="button">Download MP3</button>
+      </div>
+
+      <p class="hint">
+        The server converts the video to MP3 and returns it as a download.
+      </p>
+    </section>
+
     <!-- RESULTS -->
     <section id="results" class="results" aria-live="polite"></section>
 
@@ -70,7 +89,6 @@
       <div class="timeline">
         <div class="t-line" aria-hidden="true"></div>
 
-        <!-- Step 1 (right) -->
         <article class="t-item right">
           <div class="t-dot" aria-hidden="true"></div>
           <div class="t-card">
@@ -83,7 +101,6 @@
           </div>
         </article>
 
-        <!-- Step 2 (left) -->
         <article class="t-item left">
           <div class="t-dot" aria-hidden="true"></div>
           <div class="t-card">
@@ -96,7 +113,6 @@
           </div>
         </article>
 
-        <!-- Step 3 (right) -->
         <article class="t-item right">
           <div class="t-dot" aria-hidden="true"></div>
           <div class="t-card">
@@ -109,7 +125,6 @@
           </div>
         </article>
 
-        <!-- Step 4 (left) -->
         <article class="t-item left">
           <div class="t-dot" aria-hidden="true"></div>
           <div class="t-card">

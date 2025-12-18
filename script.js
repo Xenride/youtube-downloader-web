@@ -9,21 +9,17 @@ function getYouTubeId(url) {
   try {
     const u = new URL(String(url).trim());
 
-    // youtu.be/VIDEO_ID
     if (u.hostname.includes("youtu.be")) {
       const id = u.pathname.replace("/", "").slice(0, 11);
       return id || null;
     }
 
-    // youtube.com/watch?v=VIDEO_ID
     const v = u.searchParams.get("v");
     if (v) return v.slice(0, 11);
 
-    // youtube.com/shorts/VIDEO_ID
     const shortsMatch = u.pathname.match(/\/shorts\/([a-zA-Z0-9_-]{11})/);
     if (shortsMatch) return shortsMatch[1];
 
-    // youtube.com/embed/VIDEO_ID
     const embedMatch = u.pathname.match(/\/embed\/([a-zA-Z0-9_-]{11})/);
     if (embedMatch) return embedMatch[1];
 
@@ -34,7 +30,6 @@ function getYouTubeId(url) {
 }
 
 function thumbUrl(videoId, file) {
-  // Dominio estable para thumbnails
   return `https://img.youtube.com/vi/${videoId}/${file}`;
 }
 
@@ -72,7 +67,6 @@ function createThumbCard(videoId, t) {
   const open = card.querySelector(".action.primary");
   const download = card.querySelectorAll(".action")[1];
 
-  // Fallback chain (por si el tamaño no existe)
   const fallbackFiles = [
     t.file,
     "sddefault.jpg",
@@ -146,7 +140,6 @@ function setTheme(mode) {
   if (saved) {
     setTheme(saved);
   } else {
-    // default: dark (tu look actual)
     setTheme("dark");
   }
 })();
@@ -199,3 +192,50 @@ toggleBackToTop();
 backToTop?.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
+
+/* ================================
+   MP3 download (uses server endpoint)
+================================ */
+async function downloadMp3(videoId) {
+  try {
+    const resp = await fetch('/api/download-mp3', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ videoId })
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      alert('Error: ' + (err.error || 'Download failed'));
+      return;
+    }
+
+    const blob = await resp.blob();
+    const filename = resp.headers.get('x-filename') || 'audio.mp3';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    console.error(e);
+    alert('Request failed');
+  }
+}
+
+/* Use the helper getYouTubeId() to accept either full URL or raw ID */
+const downloadBtn = document.getElementById('downloadBtn');
+if (downloadBtn) {
+  downloadBtn.addEventListener('click', () => {
+    const raw = (document.getElementById('videoIdInput') || {}).value || '';
+    const id = getYouTubeId(raw) || raw.trim();
+    if (!id) {
+      alert('Please paste a YouTube URL or video ID.');
+      return;
+    }
+    downloadMp3(id);
+  });
+}

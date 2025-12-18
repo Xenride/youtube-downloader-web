@@ -1,79 +1,112 @@
-
 const express = require('express');
+const cors = require('cors');
 const YoutubeMp3Downloader = require('youtube-mp3-downloader');
 const path = require('path');
 const fs = require('fs');
+const { execSync } = require('child_process');
 
 const app = express();
 const port = 3000;
 
-// Configuración de YoutubeMp3Downloader
-const DOWNLOAD_OPTIONS = {
-    "ffmpegPath": "/usr/bin/ffmpeg",             // !! Cambia esto a la ruta de FFmpeg en tu servidor !!
-    "outputPath": path.join(__dirname, "downloads"), // Carpeta donde se guardarán los MP3
-    "youtubeVideoQuality": "highestaudio",
-    "queueParallelism": 2,
-    "progressTimeout": 2000,
-    "allowWebm": false
-};
-
-// Crear la carpeta de descargas si no existe
-if (!fs.existsSync(DOWNLOAD_OPTIONS.outputPath)) {
-    fs.mkdirSync(DOWNLOAD_OPTIONS.outputPath);
+function detectFfmpeg() {
+  if (process.env.FFMPEG_PATH) return process.env.FFMPEG_PATH;
+  try {
+    const p = execSync('which ffmpeg').toString().trim();
+    if (p) return p;
+  } catch (e) {}
+  const candidates = ['/opt/homebrew/bin/ffmpeg', '/usr/local/bin/ffmpeg', '/usr/bin/ffmpeg'];
+  for (const c of candidates) if (fs.existsSync(c)) return c;
+  return null;
 }
 
-// Habilitar el parsing de JSON para peticiones POST
+const ffmpegDetected = detectFfmpeg();
+if (!ffmpegDetected) {
+  console.warn('ffmpeg no encontrado. Instala con `brew install ffmpeg` o exporta FFMPEG_PATH.');
+}
+
+const DOWNLOAD_OPTIONS = {
+  ffmpegPath: process.env.FFMPEG_PATH || ffmpegDetected || '/opt/homebrew/bin/ffmpeg',
+  outputPath: path.join(__dirname, "downloads"),
+  youtubeVideoQuality: "highestaudio",
+  queueParallelism: 2,
+  progressTimeout: 2000,
+  allowWebm: false
+};
+
+if (!fs.existsSync(DOWNLOAD_OPTIONS.outputPath)) {
+  fs.mkdirSync(DOWNLOAD_OPTIONS.outputPath);
+}
+
+app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname)));
 
-// Permitir que el frontend acceda a los archivos estáticos (index.html, script.js, style.css)
-app.use(express.static(path.join(__dirname, 'public')));
-
-/**
- * Ruta de la API para iniciar la descarga del MP3.
- * Recibe el videoId y opcionalmente el nombre de archivo.
- */
 app.post('/api/download-mp3', (req, res) => {
-    const { videoId, fileName } = req.body;
+  const { videoId, fileName } = req.body;
 
-    if (!videoId) {
-        return res.status(400).json({ error: 'Missing videoId' });
+  if (!videoId || typeof videoId !== 'string') {
+    return res.status(400).json({ error: 'Missing or invalid videoId' });
+  }
+
+  const YD = new YoutubeMp3Downloader(DOWNLOAD_OPTIONS);
+  let responded = false;
+
+  const cleanupAndRespondError = (status, payload) => {
+    if (responded) return;
+    responded = true;
+    try { YD.removeAllListeners(); } catch (e) {}
+    res.status(status).json(payload);
+  };
+
+  YD.on('error', (error) => {
+    console.error('Downloader error:', error);
+    cleanupAndRespondError(500, { error: 'Download module error', details: error && error.message });
+  });
+
+  YD.on('finished', (err, data) => {
+    if (responded) return;
+    if (err) {
+      console.error('Download finished with error:', err);
+      return cleanupAndRespondError(500, { error: 'Download failed', details: err.message });
     }
 
-    const YD = new YoutubeMp3Downloader(DOWNLOAD_OPTIONS);
+    const filePath = data && data.file;
+    if (!filePath || !fs.existsSync(filePath)) {
+      return cleanupAndRespondError(500, { error: 'File not found after conversion' });
+    }
 
-    // Iniciar la descarga
+    const filename = path.basename(filePath);
+    res.setHeader('x-filename', filename);
+    res.setHeader('Content-Type', 'audio/mpeg');
+
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', (streamErr) => {
+      console.error('Stream error:', streamErr);
+      if (!responded) {
+        responded = true;
+        res.end();
+      }
+    });
+
+    stream.on('end', () => {
+      fs.unlink(filePath, (unlinkErr) => {
+        if (unlinkErr) console.error('Error deleting file:', unlinkErr);
+      });
+    });
+
+    stream.pipe(res);
+    responded = true;
+  });
+
+  try {
     YD.download(videoId, fileName);
-
-    // Manejar evento de finalización
-    YD.on('finished', function(err, data) {
-        if (err) {
-            console.error('Download error:', err);
-            // Enviar un error al cliente
-            return res.status(500).json({ error: 'Download failed', details: err.message });
-        }
-        
-        console.log('Download finished:', data.file);
-        
-        // 1. Enviar el archivo MP3 al cliente.
-        // Después de que el archivo se ha creado, lo enviamos de vuelta como una descarga.
-        res.download(data.file, data.file.split(path.sep).pop(), (err) => {
-            if (err) {
-                console.error('Error sending file:', err);
-            }
-            // 2. Limpiar: opcionalmente, elimina el archivo MP3 después de enviarlo.
-            fs.unlink(data.file, (err) => {
-                if (err) console.error('Error deleting file:', err);
-            });
-        });
-    });
-
-    // Manejar evento de error
-    YD.on('error', function(error) {
-        console.error('API Error:', error);
-        res.status(500).json({ error: 'Download module error', details: error.message });
-    });
+  } catch (e) {
+    console.error('Error starting download:', e);
+    cleanupAndRespondError(500, { error: 'Failed to start download', details: e.message });
+  }
 });
 
 app.listen(port, () => {
-    console.log(`Server listening at http://localhost:${port}`);
+  console.log(`Server listening at http://localhost:${port}`);
 });
